@@ -1,10 +1,6 @@
 [package]
-name = "rath"
+name = "rals-math"
 version = "0.1.0"
 edition = "2024"
-
-[build-dependencies]
-lalrpop = "0.23.1"
-
-[dependencies]
-lalrpop-util = "0.23.1"
+description = "Yet another linear algebra math library"
+license = "MIT"

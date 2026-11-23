@@ -1,6 +1,6 @@
 use core::ops::*;
 
-use crate::functions::dot;
+use crate::functions::{dot, helpers::*};
 use crate::number::Number;
 
 #[repr(C)]
@@ -12,7 +12,8 @@ where
     data: [[T; C]; R],
 }
 
-impl<const S: usize, T: Number> Matrix<S, S, T> {
+/// Square Matrix operations
+impl<const S: usize, N: Number> Matrix<S, S, N> {
     /// Creates a new square matrix with the main diagonal values are equal to one and the rest is
     /// zero
     pub fn identity() -> Self {
@@ -23,7 +24,7 @@ impl<const S: usize, T: Number> Matrix<S, S, T> {
             let mut j = 0;
             for val in rows {
                 if i == j {
-                    *val = T::ONE;
+                    *val = N::ONE;
                 }
 
                 j += 1;
@@ -34,40 +35,81 @@ impl<const S: usize, T: Number> Matrix<S, S, T> {
 
         matrix
     }
+
+    pub fn determinant(&self) -> N {
+        let mut permutation: [usize; S] = core::array::from_fn(|i| i);
+        let mut det = N::ZERO;
+
+        loop {
+            let mut product = N::ONE;
+            let mut inversions = 0usize;
+
+            for i in 0..S {
+                product *= self[(i, permutation[i])];
+
+                for j in (i + 1)..S {
+                    if permutation[i] > permutation[j] {
+                        inversions += 1;
+                    }
+                }
+            }
+
+            if inversions % 2 == 0 {
+                det += product;
+            } else {
+                det -= product;
+            }
+
+            if !next_permutation(&mut permutation) {
+                break;
+            }
+        }
+
+        det
+    }
+
+    pub fn trace(&self) -> N {
+        let mut sum = N::ZERO;
+        for i in 0..S {
+            sum += self[(i, i)]
+        }
+        sum
+    }
 }
 
-impl<const R: usize, const C: usize, T: Number> Matrix<R, C, T> {
-    pub const fn from_array(data: [[T; C]; R]) -> Matrix<R, C, T> {
+/// Row vector methods
+impl<const C: usize, N: Number> Matrix<1, C, N> {}
+
+impl<const R: usize, const C: usize, N: Number> Matrix<R, C, N> {
+    pub const fn from_array(data: [[N; C]; R]) -> Matrix<R, C, N> {
         Matrix { data }
     }
 
     /// Creates a new matrix with all entries equals to one
-    pub const fn ones() -> Matrix<R, C, T> {
+    pub const fn ones() -> Matrix<R, C, N> {
         Matrix {
-            data: [[T::ONE; C]; R],
+            data: [[N::ONE; C]; R],
         }
     }
 
     /// Creates a new matrix with all entries equals to zero
-    pub const fn zeros() -> Matrix<R, C, T> {
+    pub const fn zeros() -> Matrix<R, C, N> {
         Matrix {
-            data: [[T::ZERO; C]; R],
+            data: [[N::ZERO; C]; R],
         }
     }
 
-    /// Returns the zero indexed `n`'th row
-    pub fn nth_row(&self, n: usize) -> [T; C] {
-        assert!(n >= R, "Index is out of bounds: `n > RowCount` : {n} > {R}");
+    pub fn nth_row(&self, n: usize) -> [N; C] {
+        assert!(n <= R, "Index is out of bounds: `n > RowCount` : {n} > {R}");
         self.data[n - 1]
     }
 
-    /// Returns zero indexed `n`'th column
-    pub fn nth_column(&self, n: usize) -> [T; R] {
+    pub fn nth_column(&self, n: usize) -> [N; R] {
         assert!(
-            n >= C,
+            n <= C,
             "Index is out of bounds: `n > ColumnCount` : {n} > {C}"
         );
-        let mut col = [T::ZERO; R];
+        let mut col = [N::ZERO; R];
 
         for (i, x) in self.data.iter().enumerate() {
             col[i] = x[n - 1]
@@ -76,17 +118,17 @@ impl<const R: usize, const C: usize, T: Number> Matrix<R, C, T> {
         col
     }
 
-    pub const fn as_flat_slice(&self) -> &[T] {
+    pub const fn as_flat_slice(&self) -> &[N] {
         self.data.as_flattened()
     }
-    pub const fn as_flat_mut_slice(&mut self) -> &[T] {
+    pub const fn as_flat_mut_slice(&mut self) -> &mut [N] {
         self.data.as_flattened_mut()
     }
 
-    pub const fn as_array(&self) -> [[T; C]; R] {
+    pub const fn as_array(&self) -> [[N; C]; R] {
         self.data
     }
-    pub const fn as_array_mut(&mut self) -> &mut [[T; C]; R] {
+    pub const fn as_array_mut(&mut self) -> &mut [[N; C]; R] {
         &mut self.data
     }
 }
@@ -137,6 +179,12 @@ impl<const R: usize, const C: usize, N: Number> Mul<N> for Matrix<R, C, N> {
     }
 }
 
+impl<const R: usize, const C: usize, N: Number> MulAssign<N> for Matrix<R, C, N> {
+    fn mul_assign(&mut self, rhs: N) {
+        *self = *self * rhs
+    }
+}
+
 impl<const M: usize, const N: usize, const P: usize, T> Mul<Matrix<N, P, T>> for Matrix<M, N, T>
 where
     T: Number,
@@ -157,12 +205,6 @@ where
         }
 
         new_matrix
-    }
-}
-
-impl<const R: usize, const C: usize, N: Number> MulAssign<N> for Matrix<R, C, N> {
-    fn mul_assign(&mut self, rhs: N) {
-        *self = *self * rhs
     }
 }
 

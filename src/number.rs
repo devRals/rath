@@ -18,6 +18,8 @@ pub trait Number:
 {
     const ZERO: Self;
     const ONE: Self;
+
+    fn as_float(self) -> f64;
 }
 
 macro_rules! impl_number {
@@ -26,6 +28,8 @@ macro_rules! impl_number {
             impl Number for $ty {
                 const ZERO: Self = 0 as _;
                 const ONE: Self = 1 as _;
+
+                fn as_float(self) -> f64  { self as f64 }
             }
         )*
     };
