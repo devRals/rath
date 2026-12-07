@@ -1,6 +1,11 @@
 [package]
 name = "rals-math"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
 description = "Yet another linear algebra math library"
 license = "MIT"
+
+[features]
+default = ["std"]
+transformation = ["std"]
+std = []

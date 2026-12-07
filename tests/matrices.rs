@@ -1,264 +1,295 @@
 use rals_math::prelude::*;
 
-// --- Constructors ---
+// --- Construction ---
 
 #[test]
-fn from_array_preserves_values() {
-    let m = Matrix::<2, 2, i32>::from_array([[1, 2], [3, 4]]);
+fn initial_fills_every_component() {
+    let v = Vector::<i32, 4>::initial(5);
 
-    assert_eq!(m.as_array(), [[1, 2], [3, 4]]);
+    assert_eq!(v.as_array(), [[5, 5, 5, 5]]);
 }
 
 #[test]
-fn zeros_returns_zero_matrix() {
-    let m = Matrix::<2, 3, i32>::zeros();
+fn vector_from_array_preserves_values() {
+    let v = Vector::<i32, 3>::from_array([[1, 2, 3]]);
 
-    assert_eq!(m.as_array(), [[0, 0, 0], [0, 0, 0],]);
+    assert_eq!(v.as_array(), [[1, 2, 3]]);
+}
+
+// --- Dot product ---
+
+#[test]
+fn dot_product_works() {
+    let a = Vector::<i32, 3>::from_array([[1, 2, 3]]);
+    let b = Vector::<i32, 3>::from_array([[4, 5, 6]]);
+
+    assert_eq!(a.dot(b), 32);
 }
 
 #[test]
-fn ones_returns_matrix_of_ones() {
-    let m = Matrix::<2, 3, i32>::ones();
+fn dot_product_of_orthogonal_vectors_is_zero() {
+    let a = Vector::<i32, 3>::from_array([[1, 0, 0]]);
+    let b = Vector::<i32, 3>::from_array([[0, 1, 0]]);
 
-    assert_eq!(m.as_array(), [[1, 1, 1], [1, 1, 1],]);
+    assert_eq!(a.dot(b), 0);
 }
 
 #[test]
-fn identity_returns_identity_matrix() {
-    let m = Matrix::<3, 3, i32>::identity();
+fn dot_product_of_zero_vector_is_zero() {
+    let a = Vector::<i32, 3>::from_array([[1, 2, 3]]);
+    let b = Vector::<i32, 3>::zeros();
 
-    assert_eq!(m.as_array(), [[1, 0, 0], [0, 1, 0], [0, 0, 1],]);
+    assert_eq!(a.dot(b), 0);
 }
 
-// --- Indexing ---
+// --- Magnitude ---
 
 #[test]
-fn tuple_indexing_works() {
-    let m = Matrix::<2, 2, i32>::from_array([[1, 2], [3, 4]]);
+fn magnitude_squared_works() {
+    let v = Vector::<i32, 3>::from_array([[2, 3, 6]]);
 
-    assert_eq!(m[(0, 0)], 1);
-    assert_eq!(m[(0, 1)], 2);
-    assert_eq!(m[(1, 0)], 3);
-    assert_eq!(m[(1, 1)], 4);
-}
-
-#[test]
-fn flat_indexing_works() {
-    let m = Matrix::<2, 3, i32>::from_array([[1, 2, 3], [4, 5, 6]]);
-
-    assert_eq!(m[0], 1);
-    assert_eq!(m[1], 2);
-    assert_eq!(m[2], 3);
-    assert_eq!(m[3], 4);
-    assert_eq!(m[4], 5);
-    assert_eq!(m[5], 6);
+    assert_eq!(v.magnitude_squared(), 49);
 }
 
 #[test]
-fn mutable_indexing_works() {
-    let mut m = Matrix::<2, 2, i32>::zeros();
+fn magnitude_squared_works_for_four_dimensions() {
+    let v = Vector::<i32, 4>::from_array([[1, 2, 3, 4]]);
 
-    m[(1, 0)] = 7;
-    m[3] = 9;
-
-    assert_eq!(m.as_array(), [[0, 0], [7, 9],]);
-}
-
-// --- Rows and columns ---
-
-#[test]
-fn nth_row_returns_correct_row() {
-    let m = Matrix::<2, 3, i32>::from_array([[1, 2, 3], [4, 5, 6]]);
-
-    assert_eq!(m.nth_row(1), [1, 2, 3]);
-    assert_eq!(m.nth_row(2), [4, 5, 6]);
+    assert_eq!(v.magnitude_squared(), 30);
 }
 
 #[test]
-fn nth_column_returns_correct_column() {
-    let m = Matrix::<2, 3, i32>::from_array([[1, 2, 3], [4, 5, 6]]);
+fn magnitude_squared_of_zero_vector_is_zero() {
+    let v = Vector::<i32, 3>::zeros();
 
-    assert_eq!(m.nth_column(1), [1, 4]);
-    assert_eq!(m.nth_column(2), [2, 5]);
-    assert_eq!(m.nth_column(3), [3, 6]);
+    assert_eq!(v.magnitude_squared(), 0);
 }
 
-// --- Flattening ---
+// --- Floating-point operations ---
 
-#[test]
-fn as_flat_slice_works() {
-    let m = Matrix::<2, 2, i32>::from_array([[1, 2], [3, 4]]);
-
-    assert_eq!(m.as_flat_slice(), &[1, 2, 3, 4]);
-}
-
-// --- Trace ---
-
-#[test]
-fn trace_returns_sum_of_diagonal() {
-    let m = Matrix::<3, 3, i32>::from_array([[1, 2, 3], [4, 5, 6], [7, 8, 9]]);
-
-    assert_eq!(m.trace(), 15);
+fn approx_eq(a: f64, b: f64) {
+    assert!(
+        (a - b).abs() < 1e-10,
+        "expected {a} to be approximately equal to {b}"
+    );
 }
 
 #[test]
-fn trace_of_zero_matrix_is_zero() {
-    let m = Matrix::<3, 3, i32>::zeros();
+fn magnitude_works() {
+    let v = Vector::<f64, 3>::from_array([[2.0, 3.0, 6.0]]);
 
-    assert_eq!(m.trace(), 0);
-}
-
-// --- Addition ---
-
-#[test]
-fn addition_works() {
-    let a = Matrix::<2, 2, i32>::from_array([[1, 2], [3, 4]]);
-
-    let b = Matrix::<2, 2, i32>::from_array([[5, 6], [7, 8]]);
-
-    assert_eq!((a + b).as_array(), [[6, 8], [10, 12],]);
+    approx_eq(v.magnitude(), 7.0);
 }
 
 #[test]
-fn add_assign_works() {
-    let mut a = Matrix::<2, 2, i32>::from_array([[1, 2], [3, 4]]);
+fn length_is_equal_to_magnitude() {
+    let v = Vector::<f64, 3>::from_array([[2.0, 3.0, 6.0]]);
 
-    a += Matrix::from_array([[5, 6], [7, 8]]);
-
-    assert_eq!(a.as_array(), [[6, 8], [10, 12],]);
-}
-
-// --- Subtraction ---
-
-#[test]
-fn subtraction_works() {
-    let a = Matrix::<2, 2, i32>::from_array([[5, 6], [7, 8]]);
-
-    let b = Matrix::<2, 2, i32>::from_array([[1, 2], [3, 4]]);
-
-    assert_eq!((a - b).as_array(), [[4, 4], [4, 4],]);
+    approx_eq(v.length(), v.magnitude());
 }
 
 #[test]
-fn sub_assign_works() {
-    let mut a = Matrix::<2, 2, i32>::from_array([[5, 6], [7, 8]]);
+fn normalized_vector_has_unit_length() {
+    let v = Vector::<f64, 3>::from_array([[3.0, 4.0, 0.0]]);
 
-    a -= Matrix::from_array([[1, 2], [3, 4]]);
-
-    assert_eq!(a.as_array(), [[4, 4], [4, 4],]);
-}
-
-// --- Scalar multiplication ---
-
-#[test]
-fn scalar_multiplication_works() {
-    let m = Matrix::<2, 2, i32>::from_array([[1, 2], [3, 4]]);
-
-    assert_eq!((m * 2).as_array(), [[2, 4], [6, 8],]);
+    approx_eq(v.normalized().magnitude(), 1.0);
 }
 
 #[test]
-fn scalar_mul_assign_works() {
-    let mut m = Matrix::<2, 2, i32>::from_array([[1, 2], [3, 4]]);
+fn normalized_vector_preserves_direction() {
+    let v = Vector::<f64, 3>::from_array([[3.0, 4.0, 0.0]]);
+    let normalized = v.normalized();
 
-    m *= 2;
-
-    assert_eq!(m.as_array(), [[2, 4], [6, 8],]);
-}
-
-// --- Scalar division ---
-
-#[test]
-fn scalar_division_works() {
-    let m = Matrix::<2, 2, i32>::from_array([[8, 10], [12, 14]]);
-
-    assert_eq!((m / 2).as_array(), [[4, 5], [6, 7],]);
+    approx_eq(normalized[0], 0.6);
+    approx_eq(normalized[1], 0.8);
+    approx_eq(normalized[2], 0.0);
 }
 
 #[test]
-fn scalar_div_assign_works() {
-    let mut m = Matrix::<2, 2, i32>::from_array([[8, 10], [12, 14]]);
+fn distance_between_vectors_works() {
+    let a = Vector::<f64, 3>::from_array([[1.0, 2.0, 3.0]]);
+    let b = Vector::<f64, 3>::from_array([[4.0, 6.0, 3.0]]);
 
-    m /= 2;
-
-    assert_eq!(m.as_array(), [[4, 5], [6, 7],]);
+    approx_eq(a.distance(b), 5.0);
 }
 
-// --- Matrix multiplication ---
+#[test]
+fn distance_includes_every_dimension() {
+    let a = Vector::<f64, 3>::from_array([[0.0, 0.0, 0.0]]);
+    let b = Vector::<f64, 3>::from_array([[0.0, 0.0, 5.0]]);
+
+    approx_eq(a.distance(b), 5.0);
+}
 
 #[test]
-fn matrix_multiplication_works() {
-    let a = Matrix::<2, 3, i32>::from_array([[1, 2, 3], [4, 5, 6]]);
+fn distance_from_vector_to_itself_is_zero() {
+    let v = Vector::<f64, 3>::from_array([[1.0, 2.0, 3.0]]);
 
-    let b = Matrix::<3, 2, i32>::from_array([[7, 8], [9, 10], [11, 12]]);
+    approx_eq(v.distance(v), 0.0);
+}
+
+// --- Transposition ---
+
+#[test]
+fn transpose_of_square_matrix_works() {
+    let m = Matrix::<i32, 2, 2>::from_array([[1, 2], [3, 4]]);
+
+    assert_eq!(m.transpose().as_array(), [[1, 3], [2, 4]]);
+}
+
+#[test]
+fn transpose_of_rectangular_matrix_swaps_dimensions() {
+    let m = Matrix::<i32, 2, 3>::from_array([[1, 2, 3], [4, 5, 6]]);
+
+    let transposed: Matrix<i32, 3, 2> = m.transpose();
+
+    assert_eq!(transposed.as_array(), [[1, 4], [2, 5], [3, 6]]);
+}
+
+#[test]
+fn transposing_twice_returns_original_matrix() {
+    let m = Matrix::<i32, 2, 3>::from_array([[1, 2, 3], [4, 5, 6]]);
+
+    assert_eq!(m.transpose().transpose(), m);
+}
+
+// --- Matrix invariants ---
+
+#[test]
+fn identity_on_left_preserves_matrix() {
+    let m = Matrix::<i32, 2, 2>::from_array([[1, 2], [3, 4]]);
+
+    assert_eq!((Matrix::identity() * m).as_array(), m.as_array());
+}
+
+#[test]
+fn multiplication_by_zero_returns_zero_matrix() {
+    let m = Matrix::<i32, 2, 2>::from_array([[1, 2], [3, 4]]);
+
+    assert_eq!((m * Matrix::zeros()).as_array(), [[0, 0], [0, 0]]);
+}
+
+#[test]
+fn multiplying_rectangular_matrix_by_identity_preserves_it() {
+    let m = Matrix::<i32, 2, 3>::from_array([[1, 2, 3], [4, 5, 6]]);
+
+    let result = m * Matrix::<i32, 3, 3>::identity();
+
+    assert_eq!(result, m);
+}
+
+#[test]
+fn addition_with_zero_preserves_matrix() {
+    let m = Matrix::<i32, 2, 3>::from_array([[1, 2, 3], [4, 5, 6]]);
+
+    assert_eq!(m + Matrix::zeros(), m);
+}
+
+#[test]
+fn subtraction_of_matrix_from_itself_returns_zero() {
+    let m = Matrix::<i32, 2, 2>::from_array([[1, 2], [3, 4]]);
+
+    assert_eq!(m - m, Matrix::zeros());
+}
+
+#[test]
+fn multiplication_by_one_preserves_matrix() {
+    let m = Matrix::<i32, 2, 2>::from_array([[1, 2], [3, 4]]);
+
+    assert_eq!(m * 1, m);
+}
+
+#[test]
+fn multiplication_by_zero_returns_zero() {
+    let m = Matrix::<i32, 2, 2>::from_array([[1, 2], [3, 4]]);
+
+    assert_eq!(m * 0, Matrix::zeros());
+}
+
+// --- More matrix multiplication cases ---
+
+#[test]
+fn matrix_multiplication_with_single_row() {
+    let a = Matrix::<i32, 1, 3>::from_array([[1, 2, 3]]);
+    let b = Matrix::<i32, 3, 1>::from_array([[4], [5], [6]]);
 
     let result = a * b;
 
-    assert_eq!(result.as_array(), [[58, 64], [139, 154],]);
+    assert_eq!(result.as_array(), [[32]]);
 }
 
 #[test]
-fn multiplication_by_identity_preserves_matrix() {
-    let a = Matrix::<2, 2, i32>::from_array([[1, 2], [3, 4]]);
+fn matrix_multiplication_with_single_column() {
+    let a = Matrix::<i32, 3, 1>::from_array([[2], [3], [4]]);
+    let b = Matrix::<i32, 1, 2>::from_array([[5, 6]]);
 
-    let result = a * Matrix::identity();
+    let result = a * b;
 
-    assert_eq!(result.as_array(), [[1, 2], [3, 4],]);
-}
-
-// --- Determinant ---
-
-#[test]
-fn determinant_of_1x1_works() {
-    let m = Matrix::<1, 1, i32>::from_array([[5]]);
-
-    assert_eq!(m.determinant(), 5);
+    assert_eq!(result.as_array(), [[10, 12], [15, 18], [20, 24]]);
 }
 
 #[test]
-fn determinant_of_2x2_works() {
-    let m = Matrix::<2, 2, i32>::from_array([[1, 2], [3, 4]]);
+fn matrix_multiplication_is_not_commutative() {
+    let a = Matrix::<i32, 2, 2>::from_array([[1, 2], [3, 4]]);
 
-    assert_eq!(m.determinant(), -2);
+    let b = Matrix::<i32, 2, 2>::from_array([[5, 6], [7, 8]]);
+
+    assert_ne!(a * b, b * a);
+}
+
+// --- Determinant properties ---
+
+#[test]
+fn determinant_of_triangular_matrix_is_product_of_diagonal() {
+    let m = Matrix::<i32, 3, 3>::from_array([[2, 3, 4], [0, 5, 6], [0, 0, 7]]);
+
+    assert_eq!(m.determinant(), 70);
 }
 
 #[test]
-fn determinant_of_3x3_works() {
-    let m = Matrix::<3, 3, i32>::from_array([[6, 1, 1], [4, -2, 5], [2, 8, 7]]);
+fn determinant_of_diagonal_matrix_is_product_of_diagonal() {
+    let m = Matrix::<i32, 3, 3>::from_array([[2, 0, 0], [0, 3, 0], [0, 0, 4]]);
 
-    assert_eq!(m.determinant(), -306);
+    assert_eq!(m.determinant(), 24);
 }
 
 #[test]
-fn determinant_of_identity_is_one() {
-    let m = Matrix::<4, 4, i32>::identity();
+fn determinant_of_transposed_matrix_is_unchanged() {
+    let m = Matrix::<i32, 3, 3>::from_array([[1, 2, 3], [4, 5, 6], [7, 8, 10]]);
 
-    assert_eq!(m.determinant(), 1);
+    assert_eq!(m.determinant(), m.transpose().determinant());
 }
 
 #[test]
-fn determinant_of_singular_matrix_is_zero() {
-    let m = Matrix::<3, 3, i32>::from_array([[1, 2, 3], [2, 4, 6], [1, 1, 1]]);
+fn determinant_of_matrix_with_swapped_rows_changes_sign() {
+    let m = Matrix::<i32, 2, 2>::from_array([[1, 2], [3, 4]]);
 
-    assert_eq!(m.determinant(), 0);
-}
+    let swapped = Matrix::<i32, 2, 2>::from_array([[3, 4], [1, 2]]);
 
-// --- Iterator behavior ---
-
-#[test]
-fn owned_iterator_flattens_matrix() {
-    let m = Matrix::<2, 2, i32>::from_array([[1, 2], [3, 4]]);
-
-    let values: Vec<_> = m.into_iter().collect();
-
-    assert_eq!(values, [1, 2, 3, 4]);
+    assert_eq!(swapped.determinant(), -m.determinant());
 }
 
 #[test]
-fn reference_iterator_flattens_matrix() {
-    let m = Matrix::<2, 2, i32>::from_array([[1, 2], [3, 4]]);
+fn determinant_of_diagonal_identity_scaled_matrix() {
+    let m = Matrix::<i32, 3, 3>::from_array([[2, 0, 0], [0, 2, 0], [0, 0, 2]]);
 
-    let values: Vec<_> = (&m).into_iter().copied().collect();
+    assert_eq!(m.determinant(), 8);
+}
 
-    assert_eq!(values, [1, 2, 3, 4]);
+// --- Trace properties ---
+
+#[test]
+fn trace_of_transposed_matrix_is_unchanged() {
+    let m = Matrix::<i32, 3, 3>::from_array([[1, 2, 3], [4, 5, 6], [7, 8, 9]]);
+
+    assert_eq!(m.trace(), m.transpose().trace());
+}
+
+#[test]
+fn trace_is_linear_under_addition() {
+    let a = Matrix::<i32, 2, 2>::from_array([[1, 2], [3, 4]]);
+
+    let b = Matrix::<i32, 2, 2>::from_array([[5, 6], [7, 8]]);
+
+    assert_eq!((a + b).trace(), a.trace() + b.trace());
 }

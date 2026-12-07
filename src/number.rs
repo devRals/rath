@@ -1,35 +1,22 @@
-use core::ops::*;
+use crate::prelude::*;
+use core::{fmt::Debug, ops::Neg};
 
 /// [`Number`] is a marker trait for the types that reprsent an arithmetic number
 /// All primitive types except `bool` and `char` implements this trait
-pub trait Number:
-    Sized
-    + Copy
-    + Add<Output = Self>
-    + Sub<Output = Self>
-    + Mul<Output = Self>
-    + Div<Output = Self>
-    + AddAssign
-    + SubAssign
-    + MulAssign
-    + DivAssign
-    + core::iter::Sum
-    + Default
-{
+pub trait Number: Scalar + Sized + Copy + Debug + Default {
     const ZERO: Self;
     const ONE: Self;
-
-    fn as_float(self) -> f64;
 }
+
+pub trait SignedNumber: Number + Neg<Output = Self> {}
 
 macro_rules! impl_number {
     ($($ty:ty);* $(;)?) => {
         $(
+            impl Scalar for $ty {}
             impl Number for $ty {
                 const ZERO: Self = 0 as _;
                 const ONE: Self = 1 as _;
-
-                fn as_float(self) -> f64  { self as f64 }
             }
         )*
     };
@@ -40,3 +27,41 @@ impl_number!(
     u8; u16; u32; u64; u128;
     f32; f64
 );
+
+impl SignedNumber for i8 {}
+impl SignedNumber for i16 {}
+impl SignedNumber for i32 {}
+impl SignedNumber for i64 {}
+impl SignedNumber for i128 {}
+
+impl SignedNumber for f32 {}
+impl SignedNumber for f64 {}
+
+#[cfg(feature = "std")]
+pub trait Float: Number + SignedNumber {
+    fn sqrtf(self) -> Self;
+    fn hypotf(self, other: Self) -> Self;
+    fn sinf(self) -> Self;
+    fn cosf(self) -> Self;
+    fn tanf(self) -> Self;
+    fn atan2f(self, other: Self) -> Self;
+    fn absf(self) -> Self;
+}
+
+#[cfg(feature = "std")]
+macro_rules! impl_float {
+    ($($t:ty),*) => {$(
+        impl Float for $t {
+            fn sqrtf(self) -> Self { <$t>::sqrt(self) }
+            fn sinf(self) -> Self { <$t>::sin(self) }
+            fn cosf(self) -> Self { <$t>::cos(self) }
+            fn tanf(self) -> Self { <$t>::tan(self) }
+            fn atan2f(self, other: Self) -> Self { <$t>::atan2(self, other) }
+            fn hypotf(self, other: Self) -> Self { <$t>::hypot(self, other) }
+            fn absf(self) -> Self { <$t>::abs(self) }
+        }
+    )*};
+}
+
+#[cfg(feature = "std")]
+impl_float!(f32, f64);

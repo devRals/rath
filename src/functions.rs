@@ -1,33 +1,121 @@
-use crate::{RowVector, SquareMatrix, number::Number};
+use crate::prelude::*;
 
-pub fn dot<T, const N: usize>(arr1: [T; N], arr2: [T; N]) -> T
+/// Absolute value using only the ops `Number` is already known to have.
+pub fn abs<N: Number>(x: N) -> N {
+    if x < N::ZERO { N::ZERO - x } else { x }
+}
+
+pub fn dot<T, V, const S: usize>(a: V, b: V) -> T
 where
     T: Number,
+    V: Into<Vector<T, S>>,
 {
-    arr1.into_iter()
-        .zip(arr2.into_iter())
-        .map(|(a, b)| a * b)
-        .sum()
+    let a = a.into();
+    let b = b.into();
+    a.into_iter().zip(b.into_iter()).map(|(a, b)| a * b).sum()
 }
 
-pub const fn vec2<N: Number>(x: N, y: N) -> RowVector<2, N> {
-    RowVector::from_array([[x, y]])
-}
-pub const fn vec3<N: Number>(x: N, y: N, z: N) -> RowVector<3, N> {
-    RowVector::from_array([[x, y, z]])
-}
-pub const fn vec4<N: Number>(x: N, y: N, z: N, w: N) -> RowVector<4, N> {
-    RowVector::from_array([[x, y, z, w]])
+pub fn cross2d<T, V>(a: V, b: V) -> T
+where
+    T: Number,
+    V: Into<Vector<T, 2>>,
+{
+    let a = a.into().as_array()[0];
+    let b = b.into().as_array()[0];
+    determinant([a, b])
 }
 
-pub const fn mat2<N: Number>(x: [N; 2], y: [N; 2]) -> SquareMatrix<2, N> {
-    SquareMatrix::from_array([x, y])
+pub fn cross3d<T, V>(a: V, b: V) -> V
+where
+    T: Number,
+    V: Into<Vector<T, 3>> + From<[T; 3]>,
+{
+    let a = a.into();
+    let b = b.into();
+    [
+        a[1] * b[2] - a[2] * b[1],
+        a[2] * b[0] - a[0] * b[2],
+        a[0] * b[1] - a[1] * b[0],
+    ]
+    .into()
 }
-pub const fn mat3<N: Number>(x: [N; 3], y: [N; 3], z: [N; 3]) -> SquareMatrix<3, N> {
-    SquareMatrix::from_array([x, y, z])
+
+pub fn determinant<N, M, const S: usize>(m: M) -> N
+where
+    N: Number,
+    M: Into<SquareMatrix<N, S>>,
+{
+    let mut permutation: [usize; S] = core::array::from_fn(|i| i);
+    let mut det = N::ZERO;
+    let m = m.into().as_array();
+
+    loop {
+        let mut product = N::ONE;
+        let mut inversions = 0usize;
+
+        for i in 0..S {
+            product *= m[i][permutation[i]];
+
+            for j in (i + 1)..S {
+                if permutation[i] > permutation[j] {
+                    inversions += 1;
+                }
+            }
+        }
+
+        if inversions % 2 == 0 {
+            det += product;
+        } else {
+            det -= product;
+        }
+
+        if !helpers::next_permutation(&mut permutation) {
+            break;
+        }
+    }
+
+    det
 }
-pub const fn mat4<N: Number>(x: [N; 4], y: [N; 4], z: [N; 4], w: [N; 4]) -> SquareMatrix<4, N> {
-    SquareMatrix::from_array([x, y, z, w])
+
+pub const fn vec2<N: Number>(a: N, b: N) -> Vector<N, 2> {
+    Vector::from_array([[a, b]])
+}
+pub const fn vec3<N: Number>(a: N, b: N, c: N) -> Vector<N, 3> {
+    Vector::from_array([[a, b, c]])
+}
+pub const fn vec4<N: Number>(a: N, b: N, c: N, d: N) -> Vector<N, 4> {
+    Vector::from_array([[a, b, c, d]])
+}
+
+pub fn mat2<N, V>(a: V, b: V) -> SquareMatrix<N, 2>
+where
+    N: Number,
+    V: Into<Vector<N, 2>>,
+{
+    let a = a.into().as_array()[0];
+    let b = b.into().as_array()[0];
+    SquareMatrix::from_array([a, b])
+}
+pub fn mat3<N, V>(a: V, b: V, c: V) -> SquareMatrix<N, 3>
+where
+    N: Number,
+    V: Into<Vector<N, 3>>,
+{
+    let a = a.into().as_array()[0];
+    let b = b.into().as_array()[0];
+    let c = c.into().as_array()[0];
+    SquareMatrix::from_array([a, b, c])
+}
+pub fn mat4<N, V>(a: V, b: V, c: V, d: V) -> SquareMatrix<N, 4>
+where
+    N: Number,
+    V: Into<Vector<N, 4>>,
+{
+    let a = a.into().as_array()[0];
+    let b = b.into().as_array()[0];
+    let c = c.into().as_array()[0];
+    let d = d.into().as_array()[0];
+    SquareMatrix::from_array([a, b, c, d])
 }
 
 pub(crate) mod helpers {
